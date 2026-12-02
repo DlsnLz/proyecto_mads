@@ -172,8 +172,8 @@ Durante la auditoría sobre los `{len(df_raw):,}` registros crudos se identifica
 ### 2. Anomalías, valores extremos y duplicados detectados
 * **Registros duplicados exactos:** `{raw_dups:,}` filas.
 * **Errores de reloj del taxímetro (fechas fuera de ene–jun 2024):** `{out_date:,}` registros.
-* **Duraciones inválidas o extremas ($\le 1$ min o $> 180$ min):** `{bad_dur:,}` registros.
-* **Distancias inconsistentes ($\le 0$ millas o $> 100$ millas):** `{bad_dist:,}` registros.
+* **Duraciones inválidas o extremas (`<= 1` min o `> 180` min):** `{bad_dur:,}` registros.
+* **Distancias inconsistentes (`<= 0` o `> 100` millas):** `{bad_dist:,}` registros.
 * **Zonas desconocidas o fuera de NYC (`PULocationID`/`DOLocationID` en `264` o `265`):** `{bad_zone:,}` registros.
 
 ### 3. Acciones tomadas
