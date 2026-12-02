@@ -77,12 +77,12 @@ Todos los insumos crudos residen en el directorio `data/raw/` (gestionado por DV
 | `service_zone` | `string` | Categoría de zona de servicio (`Yellow Zone`, `Boro Zone`, `Airports`, `EWR`). |
 
 #### 3. Procedimientos de transformación y limpieza en origen
-1. **Unificación temporal:** Concatenación vertical de las 6 tablas mensuales y filtrado estricto al intervalo `2024-01-01 00:00:00` $\le$ `lpep_pickup_datetime` $<$ `2024-07-01 00:00:00`.
+1. **Unificación temporal:** Concatenación vertical de las 6 tablas mensuales y filtrado al intervalo `2024-01-01 00:00:00 <= lpep_pickup_datetime < 2024-07-01 00:00:00`.
 2. **Cálculo de la variable objetivo (`duration_min`):**
-   $$\text{duration\_min} = \frac{\text{lpep\_dropoff\_datetime} - \text{lpep\_pickup\_datetime}}{60}$$
+   `duration_min = (lpep_dropoff_datetime - lpep_pickup_datetime)` expresado en minutos.
 3. **Filtrado de calidad e integridad (reteniendo 315,128 de 339,807 registros — 92.74%):**
-   * Exclusión de viajes con duración no válida o extrema ($\text{duration\_min} \le 1\text{ min}$ o $\text{duration\_min} > 180\text{ min}$).
-   * Exclusión de distancias inconsistentes ($\text{trip\_distance} \le 0\text{ millas}$ o $\text{trip\_distance} > 100\text{ millas}$).
+   * Exclusión de viajes con duración no válida o extrema (`duration_min <= 1` o `duration_min > 180`).
+   * Exclusión de distancias inconsistentes (`trip_distance <= 0` o `trip_distance > 100` millas).
    * Exclusión de códigos de zona nulos o fuera del catálogo válido (`PULocationID` o `DOLocationID` nulos o en `{264, 265}`).
 4. **Prevención de fuga de información (*Data Leakage*):** Descarte de variables post-viaje (`lpep_dropoff_datetime`, `fare_amount`, `extra`, `mta_tax`, `tip_amount`, `tolls_amount`, `improvement_surcharge`, `total_amount`, `payment_type`, `congestion_surcharge`, `ehail_fee`).
 

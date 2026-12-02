@@ -148,7 +148,7 @@ Este documento contiene los resultados del análisis exploratorio de datos (EDA)
 ## Resumen general de los datos
 
 * **Volumen inicial (crudo):** `{len(df_raw):,}` observaciones distribuidas en 6 particiones mensuales y `20` variables originales, complementadas con un catálogo de `265` zonas geográficas TLC.
-* **Volumen final procesado:** `{len(df_clean):,}` observaciones válidas (`{(len(df_clean)/len(df_raw))*100:.2f}%` de retención) y `13` variables seleccionadas sin fuga de información (*data leakage*).
+* **Volumen final procesado:** `{len(df_clean):,}` observaciones válidas (`{(len(df_clean)/len(df_raw))*100:.2f}%` de retención) y `13` variables, de las cuales `11` se usarán como entradas del modelo (`trip_distance` y `RatecodeID` se conservan solo para análisis por fuga de información).
 * **Tipología de variables en el dataset limpio:**
   * **Variable objetivo continua (1):** `duration_min`.
   * **Variables numéricas (2):** `trip_distance`, `passenger_count`.
@@ -172,8 +172,8 @@ Durante la auditoría sobre los `{len(df_raw):,}` registros crudos se identifica
 ### 2. Anomalías, valores extremos y duplicados detectados
 * **Registros duplicados exactos:** `{raw_dups:,}` filas.
 * **Errores de reloj del taxímetro (fechas fuera de ene–jun 2024):** `{out_date:,}` registros.
-* **Duraciones inválidas o extremas ($\le 1$ min o $> 180$ min):** `{bad_dur:,}` registros.
-* **Distancias inconsistentes ($\le 0$ millas o $> 100$ millas):** `{bad_dist:,}` registros.
+* **Duraciones inválidas o extremas (`<= 1` min o `> 180` min):** `{bad_dur:,}` registros.
+* **Distancias inconsistentes (`<= 0` o `> 100` millas):** `{bad_dist:,}` registros.
 * **Zonas desconocidas o fuera de NYC (`PULocationID`/`DOLocationID` en `264` o `265`):** `{bad_zone:,}` registros.
 
 ### 3. Acciones tomadas
@@ -227,7 +227,7 @@ Para cuantificar la capacidad predictiva individual (capturando tanto relaciones
 
 ![Ranking de variables]({fig_paths["ranking"]})
 
-* **Hallazgo clave:** `trip_distance` domina la capacidad explicativa, seguida por las zonas específicas de destino y origen (`DOLocationID`, `PULocationID`) y la franja horaria (`pickup_hour`), confirmando que combinar distancia con representación espacial y temporal es esencial para predecir el ETA.
+* **Hallazgo clave:** `trip_distance` concentra la mayor información sobre la duración, pero se registra al finalizar el viaje y se excluye del modelo. Sin ella, las zonas de destino y origen (`DOLocationID`, `PULocationID`) son las variables más informativas disponibles al abordar, lo que justifica representarlas con *embeddings* en la red neuronal. Las variables de calendario aportan poca información individual.
 
 ---
 

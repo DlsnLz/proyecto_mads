@@ -84,7 +84,7 @@ La variable objetivo **`duration_min`** representa el tiempo transcurrido en min
 
 ### 1. Distancia del viaje (`trip_distance`)
 * Presenta alta asimetría positiva (mediana cercana a 1.8–2.0 millas con viajes de hasta 100 millas).
-* **Transformación recomendada:** Aplicar `log1p(trip_distance)` y estandarización (`StandardScaler`) para estabilizar la varianza en modelos lineales y redes neuronales.
+* **Transformación recomendada:** Aplicar `log1p(trip_distance)` y estandarización (`StandardScaler`) para estabilizar la varianza en modelos lineales y redes neuronales.  Adicionalmente, `trip_distance` y `RatecodeID` se conservan solo para filtrado y análisis exploratorio, pero se excluyen como entradas del modelo porque el taxímetro los registra al finalizar el viaje.
 
 ![Relación distancia y duración](figures/02_distance_vs_duration.png)
 
