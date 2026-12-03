@@ -40,32 +40,25 @@ Todos los insumos crudos residen en el directorio `data/raw/` (gestionado por DV
 * `data/raw/green_tripdata_2024-06.parquet`
 * `data/raw/taxi_zone_lookup.csv`
 
-#### 2. Estructura de los archivos de origen
+#### 2. Estructura de la tabla de destino (`green_trips_2024_h1_clean.parquet`)
 
-**A. Registros de viajes (`green_tripdata_2024-01.parquet` a `2024-06.parquet`) — 339,807 filas × 20 columnas:**
+El archivo procesado contiene 13 columnas. La regresión lineal y el MLP utilizan las mismas cuatro entradas disponibles al abordar: zona de origen, zona de destino, hora y día de la semana. En los datos históricos, `DOLocationID` corresponde a la zona donde terminó el viaje. Para el experimento se supone que coincide con el destino que el pasajero indicó al abordar.
 
-| Columna | Tipo verificado | Nulos (%) | Descripción breve |
-| :--- | :--- | :--- | :--- |
-| `VendorID` | `int32` | 0.00% | Código del proveedor tecnológico LPEP (`1` = CMT, `2` = VeriFone). |
-| `lpep_pickup_datetime` | `datetime64[us]` | 0.00% | Fecha y hora de activación del taxímetro (inicio del viaje). |
-| `lpep_dropoff_datetime` | `datetime64[us]` | 0.00% | Fecha y hora de desactivación del taxímetro (fin del viaje). |
-| `store_and_fwd_flag` | `str` | 4.18% | Indicador de almacenamiento temporal antes de envío (`Y` / `N`). |
-| `RatecodeID` | `float64` | 4.18% | Código de tarifa aplicada (`1` a `6`, `99` = Nulo). |
-| `PULocationID` | `int32` | 0.00% | Identificador de zona TLC de origen (*Pickup*). |
-| `DOLocationID` | `int32` | 0.00% | Identificador de zona TLC de destino (*Dropoff*). |
-| `passenger_count` | `float64` | 4.18% | Número de pasajeros reportado por el conductor. |
-| `trip_distance` | `float64` | 0.00% | Distancia recorrida reportada por el taxímetro (en millas). |
-| `fare_amount` | `float64` | 0.00% | Tarifa base calculada por tiempo y distancia (USD). |
-| `extra` | `float64` | 0.00% | Recargos adicionales por hora pico o nocturna (USD). |
-| `mta_tax` | `float64` | 0.00% | Impuesto fijo de la MTA (USD). |
-| `tip_amount` | `float64` | 0.00% | Propina registrada en pagos con tarjeta (USD). |
-| `tolls_amount` | `float64` | 0.00% | Total de peajes pagados en el trayecto (USD). |
-| `ehail_fee` | `float64` | 100.00% | Cargo por solicitud electrónica (completamente nulo en el dataset). |
-| `improvement_surcharge` | `float64` | 0.00% | Recargo de mejora de infraestructura (USD). |
-| `total_amount` | `float64` | 0.00% | Monto total cobrado al pasajero (USD). |
-| `payment_type` | `float64` | 4.18% | Método de pago (`1` = Tarjeta, `2` = Efectivo, etc.). |
-| `trip_type` | `float64` | 4.20% | Tipo de despacho (`1` = Street-hail, `2` = Dispatch). |
-| `congestion_surcharge` | `float64` | 4.18% | Recargo por congestión en Manhattan (USD). |
+| Columna | Tipo de dato | Uso en el proyecto | Descripción |
+|---|---|---|---|
+| `duration_min` | `float64` | Variable objetivo | Duración observada del viaje en minutos. |
+| `PULocationID` | `int32` | Entrada del modelo | Zona TLC de origen, tratada como categoría. |
+| `DOLocationID` | `int32` | Entrada del modelo | Zona TLC de destino, bajo el supuesto indicado arriba. |
+| `PU_Borough` | `string` | Análisis exploratorio | Distrito de origen. |
+| `DO_Borough` | `string` | Análisis exploratorio | Distrito de destino. |
+| `trip_distance` | `float64` | Limpieza y análisis exploratorio | Millas efectivamente recorridas según el taxímetro. Se usan para filtrar distancias inconsistentes y estudiar su relación con la duración. |
+| `pickup_hour` | `int8` | Entrada del modelo | Hora de inicio del viaje, de 0 a 23. |
+| `pickup_dayofweek` | `int8` | Entrada del modelo | Día de inicio del viaje, de 0 (lunes) a 6 (domingo). |
+| `is_weekend` | `int8` | Análisis exploratorio | Indicador de sábado o domingo derivado del día de la semana. |
+| `pickup_month` | `int8` | Partición temporal | Mes de inicio usado para separar los periodos de entrenamiento, validación y evaluación. |
+| `RatecodeID` | `int8` | Análisis exploratorio | Código de tarifa final del viaje. |
+| `VendorID` | `int8` | Análisis exploratorio | Identificador del proveedor del sistema de registro. |
+| `passenger_count` | `float32` | Análisis exploratorio | Número de pasajeros reportado, con imputación por mediana. |
 
 **B. Catálogo de zonas (`taxi_zone_lookup.csv`) — 265 filas × 4 columnas:**
 
