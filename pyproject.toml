@@ -17,6 +17,7 @@ dependencies = [
     "scipy>=1.10,<2",
     "seaborn>=0.13.2,<0.14",
     "tabulate>=0.9,<1",
+    "torch>=2.2,<3",
 ]
 
 [project.optional-dependencies]

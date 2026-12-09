@@ -1,0 +1,16 @@
+{
+  "linear": {
+    "n": 53362,
+    "rmse": 8.950021269879835,
+    "mae": 5.086976192775116,
+    "pct_within_5min": 67.31194482965405
+  },
+  "mlp": {
+    "n": 53362,
+    "rmse": 7.548979738725072,
+    "mae": 3.897850383240239,
+    "pct_within_5min": 79.00191147258349
+  },
+  "rmse_reduction_pct_mlp_vs_linear": 15.654058117937563,
+  "zones_unseen_in_training": 1
+}
