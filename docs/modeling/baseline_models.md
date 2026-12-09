@@ -42,7 +42,7 @@ Se calculó la información mutua entre cada candidata y `duration_min`, usando 
 | `pickup_dayofweek` | 0,0019 | Se usa |
 | `is_weekend` | 0,0005 | No se usa (derivada de `pickup_dayofweek`) |
 
-Criterio de selección: solo se consideran variables conocidas al abordar. Por eso se excluyen `trip_distance`, `RatecodeID`, tarifas y pagos, que el taxímetro registra al terminar el viaje. Dentro de ese grupo, `DOLocationID`, `PULocationID` y `pickup_hour` tienen la mayor información mutua. `pickup_dayofweek` tiene una información mutua baja, pero se conserva porque el EDA muestra diferencias de duración entre días de la semana y el acta del proyecto lo define como entrada. `passenger_count` y `VendorID` tienen información mutua baja y no están en el alcance definido en el acta.
+Criterio de selección: solo se consideran variables conocidas al abordar. Por eso se excluyen `trip_distance`, `RatecodeID`, tarifas y pagos, que el taxímetro registra al terminar el viaje. Dentro de ese grupo, `DOLocationID`, `PULocationID` y `pickup_hour` tienen la mayor información mutua. `pickup_dayofweek` tiene una información mutua baja y el EDA mostró que su efecto individual sobre la duración es pequeño; se conserva porque el acta del proyecto lo define como entrada y su costo en el modelo es mínimo (dos variables cíclicas).
 
 ## Variable objetivo
 
