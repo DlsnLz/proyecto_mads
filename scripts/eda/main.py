@@ -148,7 +148,7 @@ Este documento contiene los resultados del análisis exploratorio de datos (EDA)
 ## Resumen general de los datos
 
 * **Volumen inicial (crudo):** `{len(df_raw):,}` observaciones distribuidas en 6 particiones mensuales y `20` variables originales, complementadas con un catálogo de `265` zonas geográficas TLC.
-* **Volumen final procesado:** `{len(df_clean):,}` observaciones válidas (`{(len(df_clean)/len(df_raw))*100:.2f}%` de retención) y `13` variables, de las cuales `11` se usarán como entradas del modelo (`trip_distance` y `RatecodeID` se conservan solo para análisis por fuga de información).
+* **Volumen final procesado:** `{len(df_clean):,}` observaciones válidas (`{(len(df_clean)/len(df_raw))*100:.2f}%` de retención), distribuidas en 13 columnas. Se establece `duration_min` como variable objetivo y se seleccionan cuatro variables de entrada para ambos modelos (`PULocationID`, `DOLocationID`, `pickup_hour` y `pickup_dayofweek`). Las ocho columnas restantes se conservan para procesos de limpieza, análisis exploratorio y partición temporal.
 * **Tipología de variables en el dataset limpio:**
   * **Variable objetivo continua (1):** `duration_min`.
   * **Variables numéricas (2):** `trip_distance`, `passenger_count`.
@@ -199,7 +199,7 @@ La variable objetivo **`duration_min`** representa el tiempo transcurrido en min
 
 ### 1. Distancia del viaje (`trip_distance`)
 * Presenta alta asimetría positiva (mediana cercana a 1.8–2.0 millas con viajes de hasta 100 millas).
-* **Transformación recomendada:** Aplicar `log1p(trip_distance)` y estandarización (`StandardScaler`) para estabilizar la varianza en modelos lineales y redes neuronales.
+* **Tratamiento de la variable:** La distancia recorrida se utiliza durante la limpieza de los datos para identificar registros inconsistentes y durante el análisis exploratorio para estudiar su relación con la duración. La transformación `log1p(trip_distance)` permite visualizar su distribución reduciendo el efecto de la asimetría. Tanto `trip_distance` como `RatecodeID` se excluyen de las entradas de los modelos debido a que sus valores definitivos se conocen al finalizar el viaje, evitando así la fuga de información (*data leakage*).
 
 ![Relación distancia y duración]({fig_paths["distance"]})
 
@@ -227,7 +227,7 @@ Para cuantificar la capacidad predictiva individual (capturando tanto relaciones
 
 ![Ranking de variables]({fig_paths["ranking"]})
 
-* **Hallazgo clave:** `trip_distance` concentra la mayor información sobre la duración, pero se registra al finalizar el viaje y se excluye del modelo. Sin ella, las zonas de destino y origen (`DOLocationID`, `PULocationID`) son las variables más informativas disponibles al abordar, lo que justifica representarlas con *embeddings* en la red neuronal. Las variables de calendario aportan poca información individual.
+* **Hallazgo clave:** La distancia efectivamente recorrida presenta la mayor información mutua con la duración del viaje. Sin embargo, debido a su disponibilidad posterior al servicio, se excluye del modelamiento predictivo. Entre las cuatro variables seleccionadas para la predicción al abordar, la zona de destino (`DOLocationID`) y la zona de origen (`PULocationID`) presentan la mayor información mutua con la duración. Este resultado motiva el uso de representaciones vectoriales aprendidas (*embeddings*) para las variables espaciales y de codificación cíclica para las variables temporales.
 
 ---
 
