@@ -40,9 +40,44 @@ Todos los insumos crudos residen en el directorio `data/raw/` (gestionado por DV
 * `data/raw/green_tripdata_2024-06.parquet`
 * `data/raw/taxi_zone_lookup.csv`
 
-#### 2. Estructura de la tabla de destino (`green_trips_2024_h1_clean.parquet`)
+#### 2. Estructura de los archivos de origen
 
-El archivo procesado contiene 13 columnas. La regresión lineal y el MLP utilizan las mismas cuatro entradas disponibles al abordar: zona de origen, zona de destino, hora y día de la semana. En los datos históricos, `DOLocationID` corresponde a la zona donde terminó el viaje. Para el experimento se supone que coincide con el destino que el pasajero indicó al abordar.
+**A. Registros de viajes (`green_tripdata_2024-01.parquet` a `green_tripdata_2024-06.parquet`)**
+
+El conjunto de datos original contiene 339.807 registros distribuidos en 20 columnas, correspondientes a los viajes realizados durante el primer semestre de 2024.
+
+| Columna | Tipo de dato | Nulos (%) | Descripción |
+|---|---|---:|---|
+| `VendorID` | `int32` | 0.00% | Identificador del proveedor tecnológico LPEP. |
+| `lpep_pickup_datetime` | `datetime64[us]` | 0.00% | Fecha y hora de inicio del viaje. |
+| `lpep_dropoff_datetime` | `datetime64[us]` | 0.00% | Fecha y hora de finalización del viaje. |
+| `store_and_fwd_flag` | `str` | 4.18% | Indicador de almacenamiento temporal del registro. |
+| `RatecodeID` | `float64` | 4.18% | Código de tarifa vigente al finalizar el viaje. |
+| `PULocationID` | `int32` | 0.00% | Identificador de la zona de origen. |
+| `DOLocationID` | `int32` | 0.00% | Identificador de la zona de destino. |
+| `passenger_count` | `float64` | 4.18% | Número de pasajeros reportado. |
+| `trip_distance` | `float64` | 0.00% | Distancia efectivamente recorrida en millas. |
+| `fare_amount` | `float64` | 0.00% | Tarifa base del servicio en USD. |
+| `extra` | `float64` | 0.00% | Recargos adicionales aplicados. |
+| `mta_tax` | `float64` | 0.00% | Impuesto correspondiente a la MTA. |
+| `tip_amount` | `float64` | 0.00% | Propina registrada mediante pagos con tarjeta. |
+| `tolls_amount` | `float64` | 0.00% | Valor de los peajes pagados. |
+| `ehail_fee` | `float64` | 100.00% | Cargo asociado a solicitudes electrónicas. |
+| `improvement_surcharge` | `float64` | 0.00% | Recargo por mejoras del servicio. |
+| `total_amount` | `float64` | 0.00% | Valor total cobrado al pasajero. |
+| `payment_type` | `float64` | 4.18% | Código del método de pago. |
+| `trip_type` | `float64` | 4.20% | Tipo de solicitud del servicio. |
+| `congestion_surcharge` | `float64` | 4.18% | Recargo asociado a la congestión vehicular. |
+
+**B. Catálogo de zonas (`taxi_zone_lookup.csv`) — 265 filas × 4 columnas:**
+
+| Columna | Tipo de dato | Descripción breve |
+| :--- | :--- | :--- |
+| `LocationID` | `int64` | Llave primaria de la zona TLC (`1` a `265`), enlazable con `PULocationID` y `DOLocationID`. |
+| `Borough` | `string` | Distrito (*borough*) de NYC (`Manhattan`, `Brooklyn`, `Queens`, `Bronx`, `Staten Island`, `EWR`). |
+| `Zone` | `string` | Nombre específico del barrio o zona operativa TLC. |
+| `service_zone` | `string` | Categoría de zona de servicio (`Yellow Zone`, `Boro Zone`, `Airports`, `EWR`). |
+
 
 | Columna | Tipo de dato | Uso en el proyecto | Descripción |
 |---|---|---|---|
@@ -59,15 +94,6 @@ El archivo procesado contiene 13 columnas. La regresión lineal y el MLP utiliza
 | `RatecodeID` | `int8` | Análisis exploratorio | Código de tarifa final del viaje. |
 | `VendorID` | `int8` | Análisis exploratorio | Identificador del proveedor del sistema de registro. |
 | `passenger_count` | `float32` | Análisis exploratorio | Número de pasajeros reportado, con imputación por mediana. |
-
-**B. Catálogo de zonas (`taxi_zone_lookup.csv`) — 265 filas × 4 columnas:**
-
-| Columna | Tipo de dato | Descripción breve |
-| :--- | :--- | :--- |
-| `LocationID` | `int64` | Llave primaria de la zona TLC (`1` a `265`), enlazable con `PULocationID` y `DOLocationID`. |
-| `Borough` | `string` | Distrito (*borough*) de NYC (`Manhattan`, `Brooklyn`, `Queens`, `Bronx`, `Staten Island`, `EWR`). |
-| `Zone` | `string` | Nombre específico del barrio o zona operativa TLC. |
-| `service_zone` | `string` | Categoría de zona de servicio (`Yellow Zone`, `Boro Zone`, `Airports`, `EWR`). |
 
 #### 3. Procedimientos de transformación y limpieza en origen
 1. **Unificación temporal:** Concatenación vertical de las 6 tablas mensuales y filtrado al intervalo `2024-01-01 00:00:00 <= lpep_pickup_datetime < 2024-07-01 00:00:00`.
@@ -89,21 +115,23 @@ La salida consolidada y limpia se almacena como archivo columnar en:
 
 #### 2. Estructura de la tabla de destino (`green_trips_2024_h1_clean.parquet`)
 
-| Columna | Tipo de dato | Rol en el modelo | Descripción |
-| :--- | :--- | :--- | :--- |
-| `duration_min` | `float64` | **Target ($y$)** | Duración real del viaje en minutos. |
-| `PULocationID` | `int32` | Feature categórica | ID de zona TLC de origen (entrada para capa *Embedding*). |
-| `DOLocationID` | `int32` | Feature categórica | ID de zona TLC de destino (entrada para capa *Embedding*). |
-| `PU_Borough` | `string` | Feature categórica | Distrito de origen enriquecido desde `taxi_zone_lookup.csv`. |
-| `DO_Borough` | `string` | Feature categórica | Distrito de destino enriquecido desde `taxi_zone_lookup.csv`. |
-| `trip_distance` | `float64` | Feature numérica | Distancia recorrida del trayecto en millas. |
-| `pickup_hour` | `int8` | Feature temporal | Hora del día del inicio del viaje (`0` a `23`). |
-| `pickup_dayofweek` | `int8` | Feature temporal | Día de la semana (`0` = Lunes a `6` = Domingo). |
-| `is_weekend` | `int8` | Feature temporal | Indicador binario de fin de semana (`1` si sábado/domingo, `0` si no). |
-| `pickup_month` | `int8` | Feature temporal | Mes del viaje (`1` a `6` para partición temporal *train/val/test*). |
-| `RatecodeID` | `int8` | Feature categórica | Código de tarifa inicial imputado (`1` en nulos). |
-| `VendorID` | `int8` | Feature categórica | Proveedor del sistema LPEP (`1` o `2`). |
-| `passenger_count` | `float32` | Feature numérica | Cantidad de pasajeros (imputada con mediana en valores nulos). |
+
+| Columna | Tipo de dato | Uso en el proyecto | Descripción |
+|---|---|---|---|
+| `duration_min` | `float64` | Variable objetivo | Duración observada del viaje en minutos. |
+| `PULocationID` | `int32` | Entrada del modelo | Zona TLC de origen, tratada como categoría. |
+| `DOLocationID` | `int32` | Entrada del modelo | Zona TLC de destino, bajo el supuesto indicado arriba. |
+| `PU_Borough` | `string` | Análisis exploratorio | Distrito de origen. |
+| `DO_Borough` | `string` | Análisis exploratorio | Distrito de destino. |
+| `trip_distance` | `float64` | Limpieza y análisis exploratorio | Millas efectivamente recorridas según el taxímetro. Se usan para filtrar distancias inconsistentes y estudiar su relación con la duración. |
+| `pickup_hour` | `int8` | Entrada del modelo | Hora de inicio del viaje, de 0 a 23. |
+| `pickup_dayofweek` | `int8` | Entrada del modelo | Día de inicio del viaje, de 0 (lunes) a 6 (domingo). |
+| `is_weekend` | `int8` | Análisis exploratorio | Indicador de sábado o domingo derivado del día de la semana. |
+| `pickup_month` | `int8` | Partición temporal | Mes de inicio usado para separar los periodos de entrenamiento, validación y evaluación. |
+| `RatecodeID` | `int8` | Análisis exploratorio | Código de tarifa final del viaje. |
+| `VendorID` | `int8` | Análisis exploratorio | Identificador del proveedor del sistema de registro. |
+| `passenger_count` | `float32` | Análisis exploratorio | Número de pasajeros reportado, con imputación por mediana. |
+
 
 #### 3. Procedimientos de carga y transformación en destino
 1. **Enriquecimiento geográfico:** Unión (*left join*) de `PULocationID` y `DOLocationID` contra `taxi_zone_lookup.csv` para anexar `PU_Borough` y `DO_Borough`.
