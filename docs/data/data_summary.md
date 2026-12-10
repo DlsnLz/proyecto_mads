@@ -7,7 +7,7 @@ Este documento contiene los resultados del análisis exploratorio de datos (EDA)
 ## Resumen general de los datos
 
 * **Volumen inicial (crudo):** `339,807` observaciones distribuidas en 6 particiones mensuales y `20` variables originales, complementadas con un catálogo de `265` zonas geográficas TLC.
-* **Volumen final procesado:** `315,128` observaciones válidas (`92.74%` de retención) y `13` variables seleccionadas sin fuga de información (*data leakage*).
+* **Volumen final procesado:** `315,128` observaciones válidas (`92.74%` de retención), distribuidas en 13 columnas. Se establece `duration_min` como variable objetivo y se seleccionan cuatro variables de entrada para ambos modelos (`PULocationID`, `DOLocationID`, `pickup_hour` y `pickup_dayofweek`). Las ocho columnas restantes se conservan para procesos de limpieza, análisis exploratorio y partición temporal.
 * **Tipología de variables en el dataset limpio:**
   * **Variable objetivo continua (1):** `duration_min`.
   * **Variables numéricas (2):** `trip_distance`, `passenger_count`.
@@ -84,7 +84,7 @@ La variable objetivo **`duration_min`** representa el tiempo transcurrido en min
 
 ### 1. Distancia del viaje (`trip_distance`)
 * Presenta alta asimetría positiva (mediana cercana a 1.8–2.0 millas con viajes de hasta 100 millas).
-* **Transformación recomendada:** Aplicar `log1p(trip_distance)` y estandarización (`StandardScaler`) para estabilizar la varianza en modelos lineales y redes neuronales.  Adicionalmente, `trip_distance` y `RatecodeID` se conservan solo para filtrado y análisis exploratorio, pero se excluyen como entradas del modelo porque el taxímetro los registra al finalizar el viaje.
+* * **Tratamiento de la variable:** La distancia recorrida se utiliza durante la limpieza de los datos para identificar registros inconsistentes y durante el análisis exploratorio para estudiar su relación con la duración. La transformación `log1p(trip_distance)` permite visualizar su distribución reduciendo el efecto de la asimetría. Tanto `trip_distance` como `RatecodeID` se excluyen de las entradas de los modelos debido a que sus valores definitivos se conocen al finalizar el viaje, evitando así la fuga de información (*data leakage*).
 
 ![Relación distancia y duración](figures/02_distance_vs_duration.png)
 
@@ -128,7 +128,7 @@ Para cuantificar la capacidad predictiva individual (capturando tanto relaciones
 
 ![Ranking de variables](figures/04_feature_ranking.png)
 
-* **Hallazgo clave:** `trip_distance` domina la capacidad explicativa, seguida por las zonas específicas de destino y origen (`DOLocationID`, `PULocationID`) y la franja horaria (`pickup_hour`), confirmando que combinar distancia con representación espacial y temporal es esencial para predecir el ETA.
+* **Hallazgo clave:** La distancia efectivamente recorrida presenta la mayor información mutua con la duración del viaje. Sin embargo, debido a su disponibilidad posterior al servicio, se excluye del modelamiento predictivo. Entre las cuatro variables seleccionadas para la predicción al abordar, la zona de destino (`DOLocationID`) y la zona de origen (`PULocationID`) presentan la mayor información mutua con la duración. Este resultado motiva el uso de representaciones vectoriales aprendidas (*embeddings*) para las variables espaciales y de codificación cíclica para las variables temporales.
 
 ---
 
