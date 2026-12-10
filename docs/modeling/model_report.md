@@ -98,7 +98,7 @@ Las cinco rutas con mayor RMSE del MLP tienen entre 30 y 107 viajes. La de mayor
 
 ## Análisis de los resultados
 
-- **Mejora general:** el MLP reduce el RMSE, el MAE y el porcentaje de estimaciones dentro de 5 minutos frente a la regresión lineal. La mejora en el MAE es mayor que en el RMSE, lo que indica que el MLP acierta más en los viajes típicos. Sus errores grandes también bajan, aunque en menor medida.
+- **Mejora general:** El MLP reduce el RMSE en un 15,65 % y el MAE en un 23,38 % frente a la regresión lineal. Asimismo, el porcentaje de viajes con un error absoluto de hasta cinco minutos aumenta del 67,31 % al 79,00 %, lo que representa una mejora de 11,69 puntos porcentuales. Sobre los 53.362 viajes evaluados en marzo de 2024, esto equivale a 6.238 predicciones adicionales dentro del margen de error establecido. Estos resultados evidencian una mejora tanto en la precisión promedio como en la proporción de estimaciones que cumplen el criterio definido para el pasajero.
 - **Coherencia con febrero:** la reducción del RMSE fue de 14,2 % en la validación y de 15,7 % en marzo. El resultado no depende solo del mes usado para elegir la configuración.
 - **Rutas:** el MLP mejora en la gran mayoría de las rutas frecuentes. En las 52 rutas con al menos 200 viajes, la regresión lineal gana en 3. Con este número de rutas no se hizo una prueba estadística de diferencias.
 - **Zonas no vistas:** solo 1 de los 106.724 registros de zona (origen y destino) de marzo tiene una zona que no aparece en enero y febrero. Su efecto sobre el resultado es mínimo.
