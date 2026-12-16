@@ -8,14 +8,20 @@
   - Python 3.9 o superior. Se probó con Python 3.15.2 en Windows.
   - Bibliotecas, declaradas en `pyproject.toml`:
 
-    | Paquete | Uso | Versión probada |
+    | Paquete | Uso | Restricción declarada |
     |---|---|---|
-    | torch (CPU) | Inferencia del MLP | 2.15.0 |
-    | pandas, numpy | Construcción de las variables de entrada | 3.1.1 |
-    | fastapi | API REST y validación con Pydantic | 0.168.0 |
-    | uvicorn | Servidor ASGI | 0.57.0 |
-    | mlflow (extra `registro`) | Registro del modelo en el Model Registry | 3.18.1 |
-    | httpx (extra `pruebas`) | Prueba de humo con `TestClient` | 0.29.0 |
+    | torch (CPU) | Inferencia del MLP | `>=2.2,<3` |
+    | pandas | Construcción del DataFrame de entrada | `>=2.2,<3` |
+    | numpy | Codificación cíclica de la hora y el día | `>=1.24,<3` |
+    | fastapi | API REST y validación con Pydantic | `>=0.110` |
+    | uvicorn | Servidor ASGI | `>=0.29` |
+    | mlflow (extra `registro`) | Registro del modelo en el Model Registry | `>=3,<4` |
+    | httpx, pytest (extra `pruebas`) | Pruebas de la API con `TestClient` | `>=0.27`, `>=8` |
+
+    Las versiones exactas del entorno con el que se probó el despliegue quedan congeladas
+    en `requirements-lock.txt`, generado con `pip freeze > requirements-lock.txt`. En
+    contenedor, la imagen base es `python:3.12-slim` y las versiones son las que fija el
+    `Dockerfile` al construirla.
 
   - Hardware: solo CPU, sin GPU. El modelo se carga una vez al arrancar y cada predicción es una pasada de una red de dos capas ocultas (128 y 64 neuronas).
   - El checkpoint `artifacts/mlp_final.pt` debe estar presente. Se genera con `scripts/training/main.py`.
@@ -57,6 +63,74 @@ flowchart LR
   4. `predict_mlp` codifica las zonas con el vocabulario del entrenamiento, calcula el seno y el coseno de la hora y del día, ejecuta la red y revierte la estandarización del objetivo.
   5. La respuesta incluye la duración en minutos y la ETA (hora de salida más la duración).
 
+- **Costos de la infraestructura:**
+
+  El *project charter* presupuesta USD 0 en «cómputo, almacenamiento y licencias» porque el
+  despliegue se hace con recursos que el equipo ya tiene. Esta sección sustenta esa cifra y
+  estima lo que costaría la alternativa en nube.
+
+  *Escenario actual: despliegue local con túnel público.*
+
+  | Concepto | Cómo se calcula | Costo mensual |
+  |---|---|---:|
+  | Equipo de cómputo | Portátil de un integrante, ya adquirido. El despliegue no exige GPU ni hardware adicional: el modelo son 72 KB de pesos y cada predicción es una pasada por una red de dos capas ocultas. | COP 0 (costo hundido) |
+  | Energía eléctrica | 65 W × 4 h/día × 20 días = 5,2 kWh, a $897,35/kWh del tarifario residencial de Enel Colombia (estratos 1 a 4, 2026, con IVA) | ≈ COP 4.700 |
+  | Túnel público (ngrok) | Plan Free: USD 0, con USD 5 de crédito único, hasta 3 *endpoints* en línea, 1 GB de transferencia y 20.000 peticiones al mes | USD 0 |
+  | Almacenamiento | Checkpoint de 72 KB más `mlflow.db` (unos pocos MB) en disco local; el dataset versionado con DVC vive en Google Drive, dentro de la cuota gratuita de 15 GB | USD 0 |
+  | Licencias | Python, PyTorch, FastAPI, MLflow, DVC y Docker Engine son de código abierto | USD 0 |
+  | **Total** | | **≈ COP 4.700/mes (menos de USD 2)** |
+
+  El límite del plan gratuito de ngrok no restringe la demostración: una respuesta de
+  `POST /predict` pesa unos 200 bytes, así que 20.000 peticiones consumen cerca de 4 MB de
+  los 1.024 MB incluidos.
+
+  *Escenario de nube, si el servicio saliera del ámbito académico.*
+
+  | Opción | Especificación | Costo |
+  |---|---|---:|
+  | Render, plan Free | 0,1 CPU / 512 MB, 750 horas-instancia al mes; el servicio se suspende tras 15 minutos sin tráfico | USD 0 |
+  | Render, Starter | 0,5 CPU / 512 MB, siempre encendido | USD 7/mes |
+  | Render, Standard | 1 CPU / 2 GB. Es la opción recomendada: PyTorch solo (sin contar el modelo) ocupa del orden de 300 MB de RAM por proceso, así que 512 MB quedan justos | USD 25/mes |
+  | ngrok, Pay-as-you-go | Solo si se quisiera dominio propio y tráfico por encima del plan gratuito | desde USD 18/mes |
+  | Ancho de banda adicional | Por encima del incluido en el plan de Render | USD 0,15/GB |
+
+  Con el plan Standard y un tráfico hipotético de 100.000 predicciones al mes, el costo
+  unitario sería de USD 0,00025 por predicción. El modelo no necesita GPU ni en
+  entrenamiento ni en inferencia, que es lo que mantiene la cifra en ese orden.
+
+  *Costos de mantenimiento.* El reentrenamiento completo corre en CPU sobre el mismo
+  portátil en cuestión de minutos, de modo que su costo está contenido en la energía ya
+  contabilizada. El costo real del mantenimiento es de personal: se estiman unas 2 horas al
+  mes de un integrante en el rol de MLOps para revisar el *drift*, reentrenar si hace falta
+  y registrar la nueva versión, dentro de los USD 2.500 que el charter ya presupuesta para
+  ese rol.
+
+  Precios consultados en diciembre de 2026 en [ngrok](https://ngrok.com/pricing),
+  [Render](https://render.com/pricing) y el tarifario público de Enel Colombia. Son valores
+  de lista y pueden cambiar.
+
+- **Escalabilidad:**
+
+  - *Estado actual.* Un solo proceso de uvicorn con el modelo cargado en memoria. El cuello
+    de botella es el proceso único de Python, no el modelo: la red es diminuta y la
+    predicción toma del orden de un milisegundo en CPU.
+  - *Escalamiento vertical inmediato.* `uvicorn --workers N` levanta N procesos
+    independientes. Cada proceso carga su propia copia de PyTorch, así que el costo de
+    memoria es de unos 300 MB por *worker*; el checkpoint de 72 KB es despreciable.
+  - *Contenedor.* El `Dockerfile` de la raíz fija el sistema operativo, la versión de Python
+    y las dependencias, y produce el artefacto que se puede subir sin cambios a cualquier
+    plataforma que ejecute contenedores. Es el paso que convierte el despliegue local en
+    reproducible fuera del equipo del autor.
+  - *Escalamiento horizontal.* El servicio no guarda estado entre peticiones, salvo el
+    archivo de registro, de modo que se pueden correr varias réplicas del contenedor detrás
+    de un balanceador sin coordinación adicional.
+  - *Pendiente conocido.* Hoy cada petición construye un `DataFrame` de una sola fila. Para
+    cargas masivas conviene un `POST /predict/batch` que reciba una lista de viajes y haga
+    una sola pasada por la red; queda documentado como mejora para la entrega final.
+  - *Límite del plan gratuito.* En Render, el plan Free suspende el servicio tras 15 minutos
+    sin tráfico, y el arranque en frío debe volver a importar PyTorch y cargar el
+    checkpoint. Para una demostración en vivo conviene el plan pagado o un *ping* periódico.
+
 ## Código de despliegue
 
 - **Archivo principal:** `src/nombre_paquete/deployment/api.py`. Define la aplicación FastAPI, los esquemas de entrada y salida, la autenticación y los endpoints. Para levantarla en local se usa `scripts/deployment/main.py`.
@@ -72,7 +146,12 @@ flowchart LR
   | `scripts/deployment/smoke_test.py` | Prueba de humo de la API, sin levantar el servidor |
   | `artifacts/mlp_final.pt` | Pesos del MLP, vocabulario de zonas, configuración y media y desviación del objetivo |
   | `docs/modeling/metrics/test_metrics.json` | Métricas de marzo que se adjuntan al registro en MLflow |
-  | `pyproject.toml` | Dependencias del proyecto |
+  | `pyproject.toml` | Dependencias del proyecto y configuración de pytest |
+  | `Dockerfile` | Imagen del servicio, con el modelo incluido |
+  | `.dockerignore` | Archivos excluidos de la imagen |
+  | `.env.example` | Plantilla de las variables de entorno |
+  | `tests/test_api.py` | Pruebas automáticas de la API |
+  | `.github/workflows/ci.yml` | Ejecución de las pruebas en cada *push* y *pull request* |
 
 - **Variables de entorno:**
 
@@ -98,6 +177,16 @@ flowchart LR
      ```
      Para obtener los datos con DVC se agrega el extra `datos` y se ejecuta `dvc pull`. La API no necesita los datos, solo el checkpoint.
   3. Confirmar que existe `artifacts/mlp_final.pt`. Si no existe, generarlo con `python scripts/training/main.py`, que requiere `data/processed/green_trips_2024_h1_clean.parquet`.
+
+  Alternativa con Docker, que no requiere instalar Python ni PyTorch en la máquina:
+
+  ```powershell
+  docker build -t nyc-taxi-eta .
+  docker run --rm -p 8000:8000 -e API_KEY=$env:API_KEY nyc-taxi-eta
+  ```
+
+  La imagen copia `artifacts/mlp_final.pt` y arranca uvicorn con dos *workers*. Con
+  `-e PORT` y `-e MODEL_PATH` se cambian el puerto y el checkpoint, igual que en local.
 
 - **Instrucciones de configuración:**
   1. Para usar la API solo en el mismo equipo no hace falta configurar nada.
@@ -154,8 +243,35 @@ flowchart LR
   6. Códigos de respuesta: 200 si la predicción es correcta, 401 si la API key falta o no coincide y 422 si la entrada no es válida.
 
 - **Instrucciones de mantenimiento:**
-  1. **Verificación tras cada cambio:** ejecutar `python scripts/deployment/smoke_test.py`. La prueba comprueba que `/health` responde y que `/predict` da el mismo valor que `predict_mlp`. También verifica que una hora en UTC se convierte a la de Nueva York, que la zona 264 se rechaza y que la API key se exige cuando está definida.
+  1. **Verificación tras cada cambio:** ejecutar `pytest` en la raíz del repositorio. Las
+     pruebas de `tests/test_api.py` cubren los mismos casos que la prueba de humo y se
+     ejecutan además de forma automática en GitHub Actions
+     (`.github/workflows/ci.yml`) en cada *push* y *pull request* a `main`: el *runner*
+     instala PyTorch en su versión de CPU, instala el paquete y corre `pytest`. No necesita
+     datos ni credenciales, porque el checkpoint está versionado en el repositorio y la API
+     no consulta el dataset. Para una verificación manual rápida sigue disponible
+     `python scripts/deployment/smoke_test.py`, que comprueba que `/health` responde y que `/predict` da el mismo valor que `predict_mlp`. También verifica que una hora en UTC se convierte a la de Nueva York, que la zona 264 se rechaza y que la API key se exige cuando está definida.
   2. **Reentrenamiento:** cuando haya datos nuevos, se agregan con DVC y se ejecutan en orden `scripts/preprocessing/main.py`, `scripts/training/main.py` y `scripts/evaluation/main.py`. Si el nuevo modelo mejora el RMSE, se registra con `scripts/deployment/register_model.py`, que crea una nueva versión en el Model Registry, y se reinicia la API. El valor de `model_version` en `/health` cambia con cada checkpoint nuevo.
   3. **Reversión:** cada versión registrada en MLflow conserva su checkpoint. Para volver a una versión anterior, se descarga su artefacto (`mlflow artifacts download`) y se apunta `MODEL_PATH` a ese archivo, o se recupera `artifacts/mlp_final.pt` con DVC o Git.
   4. **Monitoreo:** el charter reserva los meses de abril a junio de 2024 para medir el *drift*. El seguimiento previsto compara el RMSE y el porcentaje de viajes con error de hasta 5 minutos de cada mes contra los de marzo (7,55 min y 79,0 %), además de la proporción de zonas no vistas. Ese análisis forma parte de la evaluación y la interpretación de resultados de la entrega final.
   5. **Dependencias:** las versiones probadas están en la tabla de requisitos técnicos. Al actualizar torch, se debe volver a ejecutar la prueba de humo, porque el checkpoint guarda el `state_dict` de PyTorch.
+
+## Evidencias de ejecución
+
+Capturas tomadas sobre el despliegue en funcionamiento. Los archivos viven en
+`docs/deployment/figures/`.
+
+| Evidencia | Archivo |
+|---|---|
+| Documentación interactiva en `/docs` (Swagger) | `figures/01_swagger.png` |
+| Respuesta de `GET /health` | `figures/02_health.png` |
+| Salida de `pytest` y de la prueba de humo | `figures/03_pruebas.png` |
+| Modelo registrado en el Model Registry de MLflow | `figures/04_mlflow_registry.png` |
+
+![Documentación interactiva en /docs](figures/01_swagger.png)
+
+![Respuesta de GET /health](figures/02_health.png)
+
+![Salida de las pruebas](figures/03_pruebas.png)
+
+![Modelo registrado en MLflow](figures/04_mlflow_registry.png)
