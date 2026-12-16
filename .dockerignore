@@ -1,0 +1,15 @@
+.git
+.github
+.dvc
+.venv
+venv
+data
+docs
+scripts
+mlruns
+mlflow.db
+**/__pycache__
+*.pyc
+*.env
+credentials*
+.pytest_cache
