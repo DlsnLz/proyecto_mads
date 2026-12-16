@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    name: Pruebas de la API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # Version de CPU: evita descargar las ruedas de CUDA, que no se usan en inferencia.
+      - name: Instalar PyTorch (CPU)
+        run: pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3"
+
+      - name: Instalar el paquete y las dependencias de prueba
+        run: pip install -e ".[pruebas]"
+
+      - name: Comprobar que el checkpoint esta versionado
+        run: test -f artifacts/mlp_final.pt
+
+      - name: Ejecutar pytest
+        run: pytest -q
