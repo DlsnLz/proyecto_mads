@@ -1,45 +1,58 @@
+"""Limpieza de los viajes de taxis verdes.
+
+Las reglas se fijaron revisando enero de 2024 y se aplican igual a todos los meses
+(ver docs/data/data_summary.md, seccion "Revision de duraciones largas en enero").
+"""
+
 import pandas as pd
 
 INVALID_ZONES = {264, 265}
+START, END = pd.Timestamp("2024-01-01"), pd.Timestamp("2024-07-01")
+MIN_DURATION_MIN, MAX_DURATION_MIN = 1.0, 180.0
+MIN_DISTANCE_MI, MAX_DISTANCE_MI = 0.0, 100.0
+# Mes cuyos valores observados definen las imputaciones (regla fijada con enero).
+REFERENCE_MONTH = 1
+
+
+def trip_duration_min(df: pd.DataFrame) -> pd.Series:
+    """Diferencia en minutos entre la bajada y la subida del pasajero."""
+    pickup = pd.to_datetime(df["lpep_pickup_datetime"])
+    dropoff = pd.to_datetime(df["lpep_dropoff_datetime"])
+    return (dropoff - pickup).dt.total_seconds() / 60.0
+
+
+def valid_trip_mask(df: pd.DataFrame) -> pd.Series:
+    """True para los viajes que cumplen las reglas de fecha, duracion, distancia y zona."""
+    pickup = pd.to_datetime(df["lpep_pickup_datetime"])
+    duration = trip_duration_min(df)
+    return (
+        (pickup >= START)
+        & (pickup < END)
+        & (duration > MIN_DURATION_MIN)
+        & (duration <= MAX_DURATION_MIN)
+        & (df["trip_distance"] > MIN_DISTANCE_MI)
+        & (df["trip_distance"] <= MAX_DISTANCE_MI)
+        & df["PULocationID"].notna()
+        & df["DOLocationID"].notna()
+        & ~df["PULocationID"].isin(INVALID_ZONES)
+        & ~df["DOLocationID"].isin(INVALID_ZONES)
+    )
 
 
 def clean_and_enrich_trips(
     df_trips: pd.DataFrame, df_zones: pd.DataFrame
 ) -> pd.DataFrame:
-    """Calcula duration_min, filtra anomalías, enriquece zonas y previene leakage."""
+    """Calcula duration_min, filtra anomalias, enriquece zonas y previene leakage."""
     df = df_trips.copy()
-
     df["lpep_pickup_datetime"] = pd.to_datetime(df["lpep_pickup_datetime"])
     df["lpep_dropoff_datetime"] = pd.to_datetime(df["lpep_dropoff_datetime"])
 
-    # Filtrar estrictamente ene-jun 2024
-    df = df[
-        (df["lpep_pickup_datetime"] >= pd.Timestamp("2024-01-01"))
-        & (df["lpep_pickup_datetime"] < pd.Timestamp("2024-07-01"))
-    ]
-
-    # Target: duración en minutos
-    df["duration_min"] = (
-        df["lpep_dropoff_datetime"] - df["lpep_pickup_datetime"]
-    ).dt.total_seconds() / 60.0
-
-    # Filtrado de calidad
-    df = df[
-        (df["duration_min"] > 1.0)
-        & (df["duration_min"] <= 180.0)
-        & (df["trip_distance"] > 0.0)
-        & (df["trip_distance"] <= 100.0)
-    ]
-
-    df = df.dropna(subset=["PULocationID", "DOLocationID"])
+    df = df.loc[valid_trip_mask(df)].copy()
+    df["duration_min"] = trip_duration_min(df)
     df["PULocationID"] = df["PULocationID"].astype("int32")
     df["DOLocationID"] = df["DOLocationID"].astype("int32")
-    df = df[
-        (~df["PULocationID"].isin(INVALID_ZONES))
-        & (~df["DOLocationID"].isin(INVALID_ZONES))
-    ]
 
-    # Cruce con catálogo de zonas
+    # Cruce con catalogo de zonas
     zone_map = df_zones[["LocationID", "Borough"]].drop_duplicates("LocationID")
     df = df.merge(
         zone_map.rename(columns={"LocationID": "PULocationID", "Borough": "PU_Borough"}),
@@ -55,14 +68,14 @@ def clean_and_enrich_trips(
 
     # Variables temporales
     df["pickup_hour"] = df["lpep_pickup_datetime"].dt.hour.astype("int8")
-    df["pickup_dayofweek"] = df["lpep_pickup_datetime"].dt.dayofweek.astype("int8")
+    df["pickup_dayofweek"] = df["lpep_pickup_datetime"].dt.day_of_week.astype("int8")
     df["is_weekend"] = (df["pickup_dayofweek"] >= 5).astype("int8")
     df["pickup_month"] = df["lpep_pickup_datetime"].dt.month.astype("int8")
 
-    # Imputación controlada
-    df["passenger_count"] = (
-        df["passenger_count"].fillna(df["passenger_count"].median()).astype("float32")
-    )
+    # Imputacion controlada: la mediana se calcula solo con el mes de referencia
+    reference = df["pickup_month"] == REFERENCE_MONTH
+    passenger_median = df.loc[reference, "passenger_count"].median()
+    df["passenger_count"] = df["passenger_count"].fillna(passenger_median).astype("float32")
     df["RatecodeID"] = df["RatecodeID"].fillna(1).astype("int8")
     df["VendorID"] = df["VendorID"].fillna(2).astype("int8")
     df["trip_distance"] = df["trip_distance"].astype("float64")

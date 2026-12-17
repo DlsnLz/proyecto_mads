@@ -73,6 +73,22 @@ Código: `src/nombre_paquete/preprocessing/features.py` y `src/nombre_paquete/mo
 
 Viajes evaluados: 53.362. Viajes con zona de origen o destino no vista en enero y febrero: 1.
 
+### Incertidumbre de las métricas
+
+Para saber si la diferencia entre los modelos puede deberse al azar de la muestra de marzo, se calcularon intervalos de confianza del 95 % con *bootstrap* pareado: 1.000 remuestreos con reemplazo de los 53.362 viajes, usando en cada remuestreo los mismos viajes para ambos modelos (semilla 42).
+
+| Métrica | Regresión lineal | MLP |
+|---|---:|---:|
+| RMSE (min), IC 95 % | 8,69 a 9,23 | 7,27 a 7,85 |
+| MAE (min), IC 95 % | 5,03 a 5,15 | 3,84 a 3,96 |
+
+| Diferencia MLP frente a la regresión lineal | IC 95 % |
+|---|---:|
+| Reducción del RMSE | 14,6 % a 16,7 % |
+| Aumento de viajes con error ≤ 5 min | 11,3 a 12,1 puntos |
+
+Los intervalos de ambos modelos no se solapan y el intervalo de la reducción del RMSE está lejos de cero. La ventaja del MLP no se explica por la variación de la muestra. El remuestreo es por viaje; no tiene en cuenta que los viajes de una misma ruta u hora pueden estar correlacionados, así que los intervalos reales pueden ser algo más anchos.
+
 ### Errores por ruta
 
 Se comparó el RMSE de cada modelo para cada par de zonas (origen, destino) con al menos 30 viajes en marzo. Esto da 284 rutas y 39.771 viajes, el 74,53 % de los viajes del mes.

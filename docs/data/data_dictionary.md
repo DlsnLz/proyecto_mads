@@ -25,7 +25,9 @@ Este diccionario de datos describe los datos de viajes SHL (Street Hail Livery /
 | **payment_type** | Código numérico que indica cómo pagó el pasajero el viaje.<br>• `0` = Viaje con tarifa flexible (*Flex Fare trip*)<br>• `1` = Tarjeta de crédito (*Credit card*)<br>• `2` = Efectivo (*Cash*)<br>• `3` = Sin cargo (*No charge*)<br>• `4` = En disputa (*Dispute*)<br>• `5` = Desconocido (*Unknown*)<br>• `6` = Viaje anulado (*Voided trip*) |
 | **trip_type** | Código que indica si el viaje fue tomado en la calle (*street-hail*) o por despacho (*dispatch*), el cual se asigna automáticamente según la tarifa medida en uso, pero puede ser modificado por el conductor.<br>• `1` = En la calle (*Street-hail*)<br>• `2` = Por despacho (*Dispatch*) |
 | **congestion_surcharge** | Monto total recaudado en el viaje correspondiente al recargo por congestión del estado de Nueva York (NYS). |
-| **cbd_congestion_fee** | Cargo por viaje correspondiente a la Zona de Alivio de Congestión de la MTA (*MTA's Congestion Relief Zone*), vigente a partir del 5 de enero de 2025. |
+| **cbd_congestion_fee** | Cargo por viaje correspondiente a la Zona de Alivio de Congestión de la MTA (*MTA's Congestion Relief Zone*), vigente a partir del 5 de enero de 2025. **No aparece en los archivos de 2024 que usa este proyecto.** |
+
+Los archivos de enero a junio de 2024 contienen además `ehail_fee`, que el diccionario vigente ya no describe y que está 100 % vacía. Las variables derivadas que crea el proyecto (`duration_min`, `pickup_hour`, `pickup_dayofweek`, `is_weekend`, `pickup_month`, `PU_Borough` y `DO_Borough`) se describen en [`data_definition.md`](data_definition.md).
 
 # Recuperado
 

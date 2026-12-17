@@ -12,7 +12,7 @@ Se comparó un perceptrón multicapa (MLP) con *embeddings* de zonas contra una 
 | MAE (min) | 5,087 | **3,898** |
 | Viajes con error absoluto ≤ 5 min | 67,31 % | **79,00 %** |
 
-El MLP reduce el RMSE un 15,7 % y el MAE un 23,4 %. Deja dentro del margen de cinco minutos 6.238 viajes más que la línea base. De abril a junio, sin reentrenar, la reducción del RMSE se mantuvo entre 15,3 % y 15,5 %, y el RMSE del MLP no subió más de 7,2 % frente a marzo. El modelo quedó registrado en MLflow y se sirve con una API FastAPI (`POST /predict`).
+El MLP reduce el RMSE un 15,7 % (intervalo de confianza *bootstrap* del 95 %: 14,6 % a 16,7 %) y el MAE un 23,4 %. Deja dentro del margen de cinco minutos 6.238 viajes más que la línea base. De abril a junio, sin reentrenar, la reducción del RMSE se mantuvo entre 15,3 % y 15,5 %, y el RMSE del MLP no subió más de 7,2 % frente a marzo. El modelo quedó registrado en MLflow y se sirve con una API FastAPI (`POST /predict`).
 
 ## Resultados del proyecto
 
@@ -39,6 +39,10 @@ Con enero como entrenamiento y febrero como validación, la regresión lineal ob
 | **16** | **128, 64** | **30** | **7,347** |
 
 Se eligió la configuración de menor RMSE en febrero (*embedding* de 16 dimensiones y capas de 128 y 64 neuronas, 30 épocas). Luego se reentrenaron ambos modelos con enero y febrero y se evaluaron una sola vez sobre marzo. La reducción del RMSE fue de 14,2 % en febrero y de 15,7 % en marzo, así que el resultado no depende del mes usado para elegir la configuración.
+
+### Incertidumbre de la comparación
+
+Con 1.000 remuestreos *bootstrap* pareados de los viajes de marzo, el RMSE de la regresión lineal queda entre 8,69 y 9,23 minutos y el del MLP entre 7,27 y 7,85 (IC 95 %). Los intervalos no se solapan. La reducción del RMSE queda entre 14,6 % y 16,7 %, y el aumento de viajes dentro de cinco minutos entre 11,3 y 12,1 puntos. La ventaja del MLP no depende de la muestra de marzo.
 
 ### Evaluación por ruta
 

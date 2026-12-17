@@ -12,5 +12,33 @@
     "pct_within_5min": 79.00191147258349
   },
   "rmse_reduction_pct_mlp_vs_linear": 15.654058117937563,
-  "zones_unseen_in_training": 1
+  "zones_unseen_in_training": 1,
+  "bootstrap": {
+    "n_resamples": 1000,
+    "seed": 42,
+    "rmse_linear": {
+      "ci95_low": 8.692422660747521,
+      "ci95_high": 9.226402322164184
+    },
+    "rmse_mlp": {
+      "ci95_low": 7.268049701084572,
+      "ci95_high": 7.848747996988808
+    },
+    "rmse_reduction_pct": {
+      "ci95_low": 14.617293895903645,
+      "ci95_high": 16.74770792266007
+    },
+    "mae_linear": {
+      "ci95_low": 5.029329568200794,
+      "ci95_high": 5.154175416031953
+    },
+    "mae_mlp": {
+      "ci95_low": 3.8449927393096006,
+      "ci95_high": 3.955116946302701
+    },
+    "pct_within_5min_gain": {
+      "ci95_low": 11.326318353884783,
+      "ci95_high": 12.092875079644694
+    }
+  }
 }

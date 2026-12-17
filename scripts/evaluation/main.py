@@ -8,7 +8,7 @@ sys.path.append(str(PROJECT_ROOT / "src"))
 import joblib
 import pandas as pd
 
-from nombre_paquete.evaluation.metrics import regression_metrics, route_comparison
+from nombre_paquete.evaluation.metrics import paired_bootstrap, regression_metrics, route_comparison
 from nombre_paquete.models.mlp import load_mlp, predict_mlp
 from nombre_paquete.preprocessing.features import (
     MODEL_FEATURES,
@@ -43,6 +43,7 @@ def main() -> None:
         (~test["PULocationID"].isin(mlp.vocab.zone_ids)).sum()
         + (~test["DOLocationID"].isin(mlp.vocab.zone_ids)).sum()
     )
+    metrics["bootstrap"] = paired_bootstrap(test[TARGET], pred_linear, pred_mlp)
 
     routes = route_comparison(test, pred_linear, pred_mlp, MIN_TRIPS_PER_ROUTE)
     routes.to_csv(METRICS_DIR / "test_route_errors.csv", index=False)

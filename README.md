@@ -33,7 +33,7 @@ El MLP reduce el RMSE un 15,7 % frente a la línea base. El detalle está en
 | `docs/` | Documentación TDSP: negocio, datos, modelamiento, despliegue y reporte final |
 | `artifacts/` | Modelos entrenados (`mlp_final.pt`, `linear_baseline.joblib`) |
 | `data/` | Datos versionados con DVC (no viven en Git) |
-| `tests/` | Pruebas automáticas de la API |
+| `tests/` | Pruebas automáticas de la API y del pipeline (limpieza, variables, métricas y drift) |
 
 ## Instalación
 
@@ -43,7 +43,9 @@ python -m venv .venv
 pip install -e ".[datos,registro,pruebas]"
 ```
 
-Los datos se obtienen con DVC (`dvc pull`). Para levantar la API no hacen falta: basta el
+Los datos se obtienen con DVC (`dvc pull`). Si no se tiene acceso al remoto de DVC, se pueden
+descargar del portal público de la TLC con `python scripts/data_acquisition/main.py --download`;
+los archivos son idénticos (mismo MD5) a los versionados. Para levantar la API no hacen falta: basta el
 checkpoint `artifacts/mlp_final.pt`, que está versionado en el repositorio.
 
 ## Pipeline
@@ -51,7 +53,7 @@ checkpoint `artifacts/mlp_final.pt`, que está versionado en el repositorio.
 Los scripts se ejecutan en este orden desde la raíz:
 
 ```powershell
-python scripts/data_acquisition/main.py   # descarga los Parquet de la TLC
+python scripts/data_acquisition/main.py --download  # descarga (si faltan) y audita los Parquet de la TLC
 python scripts/preprocessing/main.py      # limpieza y variables derivadas
 python scripts/eda/main.py                # figuras del análisis exploratorio
 python scripts/training/main.py           # entrena la línea base y el MLP
