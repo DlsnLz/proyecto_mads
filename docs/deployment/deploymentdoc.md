@@ -5,7 +5,7 @@
 - **Nombre del modelo:** `nyc-green-taxi-duration-mlp`. Es el perceptrón multicapa (MLP) con *embeddings* de zonas descrito en `docs/modeling/model_report.md`. El checkpoint es `artifacts/mlp_final.pt` (72 KB). En el Model Registry de MLflow está registrado con ese mismo nombre.
 - **Plataforma de despliegue:** despliegue local. La API REST está hecha con FastAPI y se sirve con uvicorn en `http://127.0.0.1:8000`. El modelo se registra en MLflow, en una base SQLite local (`mlflow.db`) o en el servidor de MLflow que el equipo expone con ngrok.
 - **Requisitos técnicos:**
-  - Python 3.9 o superior. Se probó con Python 3.15.2 en Windows.
+  - Para reproducir las pruebas en Windows se utilizó Python 3.12.10. La integración continua y la imagen de Docker usan Python 3.12.
   - Bibliotecas, declaradas en `pyproject.toml`:
 
     | Paquete | Uso | Restricción declarada |
@@ -18,10 +18,11 @@
     | mlflow (extra `registro`) | Registro del modelo en el Model Registry | `>=3,<4` |
     | httpx, pytest (extra `pruebas`) | Pruebas de la API con `TestClient` | `>=0.27`, `>=8` |
 
-    Las versiones exactas del entorno con el que se probó el despliegue quedan congeladas
-    en `requirements-lock.txt`, generado con `pip freeze > requirements-lock.txt`. En
-    contenedor, la imagen base es `python:3.12-slim` y las versiones son las que fija el
-    `Dockerfile` al construirla.
+    El entorno local de las pruebas usó PyTorch 2.16.0+cpu, FastAPI 0.168.1, Uvicorn 0.58.0,
+    pytest 9.2.0 y MLflow 3.18.1. El archivo `pyproject.toml` declara rangos de versiones.
+    Docker parte de `python:3.12-slim` e instala dependencias dentro de esos rangos.
+    Para conservar las versiones que resolvió una instalación, ejecutar
+    `python -m pip list --format=freeze` dentro del entorno virtual.
 
   - Hardware: solo CPU, sin GPU. El modelo se carga una vez al arrancar y cada predicción es una pasada de una red de dos capas ocultas (128 y 64 neuronas).
   - El checkpoint `artifacts/mlp_final.pt` debe estar presente. Se genera con `scripts/training/main.py`.
@@ -74,11 +75,11 @@ flowchart LR
   | Concepto | Cómo se calcula | Costo mensual |
   |---|---|---:|
   | Equipo de cómputo | Portátil de un integrante, ya adquirido. El despliegue no exige GPU ni hardware adicional: el modelo son 72 KB de pesos y cada predicción es una pasada por una red de dos capas ocultas. | COP 0 (costo hundido) |
-  | Energía eléctrica | 65 W × 4 h/día × 20 días = 5,2 kWh, a $897,35/kWh del tarifario residencial de Enel Colombia (estratos 1 a 4, 2026, con IVA) | ≈ COP 4.700 |
+  | Energía eléctrica | Escenario ilustrativo de 65 W × 4 h/día × 20 días = 5,2 kWh, a COP 1.064,7513/kWh. Se toma como referencia el [pliego de Enel Colombia de diciembre de 2026](https://www.enel.com.co/content/dam/enel-co/espa%C3%B1ol/personas/1-17-1/2026/Consulta-de-tarifario-de-energ%C3%ADa-diciembre-2026.pdf#page=1), nivel 1, estrato 4, propiedad de Enel. El consumo efectivo depende del equipo. | ≈ COP 5.537 |
   | Túnel público (ngrok) | Plan Free: USD 0, con USD 5 de crédito único, hasta 3 *endpoints* en línea, 1 GB de transferencia y 20.000 peticiones al mes | USD 0 |
   | Almacenamiento | Checkpoint de 72 KB más `mlflow.db` (unos pocos MB) en disco local; el dataset versionado con DVC vive en Google Drive, dentro de la cuota gratuita de 15 GB | USD 0 |
   | Licencias | Python, PyTorch, FastAPI, MLflow, DVC y Docker Engine son de código abierto | USD 0 |
-  | **Total** | | **≈ COP 4.700/mes (menos de USD 2)** |
+  | **Total incremental estimado** | Se suponen 80 horas de uso al mes. | **≈ COP 5.537/mes** |
 
   El límite del plan gratuito de ngrok no restringe la demostración: una respuesta de
   `POST /predict` pesa unos 200 bytes, así que 20.000 peticiones consumen cerca de 4 MB de
@@ -98,12 +99,11 @@ flowchart LR
   unitario sería de USD 0,00025 por predicción. El modelo no necesita GPU ni en
   entrenamiento ni en inferencia, que es lo que mantiene la cifra en ese orden.
 
-  *Costos de mantenimiento.* El reentrenamiento completo corre en CPU sobre el mismo
-  portátil en cuestión de minutos, de modo que su costo está contenido en la energía ya
-  contabilizada. El costo real del mantenimiento es de personal: se estiman unas 2 horas al
-  mes de un integrante en el rol de MLOps para revisar el *drift*, reentrenar si hace falta
-  y registrar la nueva versión, dentro de los USD 2.500 que el charter ya presupuesta para
-  ese rol.
+  *Mantenimiento.* Se reservan dos horas mensuales de MLOps para revisar la calidad de las
+  predicciones, decidir si corresponde reentrenar y comprobar la versión desplegada. El
+  presupuesto académico de USD 2.500 para ingeniería de datos y MLOps cubre el proyecto completo.
+  Para calcular el costo mensual de operación se debe sumar a la energía el valor de esas dos horas
+  a la tarifa del responsable y las horas de cómputo que excedan el supuesto de 80 horas.
 
   Precios consultados en diciembre de 2026 en [ngrok](https://ngrok.com/pricing),
   [Render](https://render.com/pricing) y el tarifario público de Enel Colombia. Son valores
@@ -111,22 +111,20 @@ flowchart LR
 
 - **Escalabilidad:**
 
-  - *Estado actual.* Un solo proceso de uvicorn con el modelo cargado en memoria. El cuello
-    de botella es el proceso único de Python, no el modelo: la red es diminuta y la
-    predicción toma del orden de un milisegundo en CPU.
-  - *Escalamiento vertical inmediato.* `uvicorn --workers N` levanta N procesos
-    independientes. Cada proceso carga su propia copia de PyTorch, así que el costo de
-    memoria es de unos 300 MB por *worker*; el checkpoint de 72 KB es despreciable.
-  - *Contenedor.* El `Dockerfile` de la raíz fija el sistema operativo, la versión de Python
-    y las dependencias, y produce el artefacto que se puede subir sin cambios a cualquier
-    plataforma que ejecute contenedores. Es el paso que convierte el despliegue local en
-    reproducible fuera del equipo del autor.
-  - *Escalamiento horizontal.* El servicio no guarda estado entre peticiones, salvo el
-    archivo de registro, de modo que se pueden correr varias réplicas del contenedor detrás
-    de un balanceador sin coordinación adicional.
-  - *Pendiente conocido.* Hoy cada petición construye un `DataFrame` de una sola fila. Para
-    cargas masivas conviene un `POST /predict/batch` que reciba una lista de viajes y haga
-    una sola pasada por la red; queda documentado como mejora para la entrega final.
+  - *Configuración actual.* El comando `python scripts/deployment/main.py` levanta un proceso
+    de Uvicorn. El contenedor inicia dos. Cada proceso carga su propia copia del modelo al
+    arrancar. Antes de añadir procesos conviene medir tanto el rendimiento como la memoria disponible.
+  - *Medición local.* El [informe de rendimiento](rendimiento.md) compara uno y dos procesos
+    con 1, 5, 10 y 20 clientes concurrentes. Incluye media y percentil 95 de latencia, respuestas
+    válidas por segundo y errores, además del [CSV por ronda](benchmark.csv).
+    La primera ejecución completa se interrumpió durante el calentamiento de una ronda.
+    Se repitió el protocolo desde el principio. El informe recoge la ejecución completa, sin
+    combinar solicitudes de intentos distintos.
+  - *Réplicas.* La API de predicción no almacena sesiones. Se pueden distribuir las consultas
+    entre réplicas que sirvan el mismo checkpoint. El balanceador debe comprobar `GET /health`
+    y la versión activa antes de dirigir tráfico a cada réplica.
+  - *Límites.* Cada llamada construye un `DataFrame` de una fila. Para cargas masivas, una
+    ampliación posible es agrupar viajes en una única pasada por la red.
   - *Límite del plan gratuito.* En Render, el plan Free suspende el servicio tras 15 minutos
     sin tráfico, y el arranque en frío debe volver a importar PyTorch y cargar el
     checkpoint. Para una demostración en vivo conviene el plan pagado o un *ping* periódico.
@@ -144,6 +142,8 @@ flowchart LR
   | `scripts/deployment/main.py` | Arranque del servidor uvicorn |
   | `scripts/deployment/register_model.py` | Registro del MLP como modelo `pyfunc` en el Model Registry de MLflow |
   | `scripts/deployment/smoke_test.py` | Prueba de humo de la API, sin levantar el servidor |
+  | `scripts/deployment/benchmark.py` | Comparación HTTP local en CPU con uno y dos procesos de Uvicorn |
+  | `scripts/deployment/benchmark_plot.py` | Generación de la figura que acompaña el informe de rendimiento |
   | `artifacts/mlp_final.pt` | Pesos del MLP, vocabulario de zonas, configuración y media y desviación del objetivo |
   | `docs/modeling/metrics/test_metrics.json` | Métricas de marzo que se adjuntan al registro en MLflow |
   | `pyproject.toml` | Dependencias del proyecto y configuración de pytest |
@@ -168,12 +168,13 @@ flowchart LR
 - **Instrucciones de instalación:**
   1. Clonar el repositorio y crear un entorno virtual en la raíz:
      ```powershell
-     python -m venv .venv
+     py -3.12 -m venv .venv
      .venv\Scripts\Activate.ps1
      ```
   2. Instalar el paquete con las dependencias de despliegue, registro y pruebas:
      ```powershell
-     pip install -e ".[registro,pruebas]"
+     python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3"
+     python -m pip install -e ".[registro,pruebas]"
      ```
      Para obtener los datos con DVC se agrega el extra `datos` y se ejecuta `dvc pull`. La API no necesita los datos, solo el checkpoint.
   3. Confirmar que existe `artifacts/mlp_final.pt`. Si no existe, generarlo con `python scripts/training/main.py`, que requiere `data/processed/green_trips_2024_h1_clean.parquet`.
@@ -182,14 +183,16 @@ flowchart LR
 
   ```powershell
   docker build -t nyc-taxi-eta .
-  docker run --rm -p 8000:8000 -e API_KEY=$env:API_KEY nyc-taxi-eta
+   docker run --rm -p 127.0.0.1:8000:8000 -e API_KEY nyc-taxi-eta
   ```
 
-  La imagen copia `artifacts/mlp_final.pt` y arranca uvicorn con dos *workers*. Con
-  `-e PORT` y `-e MODEL_PATH` se cambian el puerto y el checkpoint, igual que en local.
+  El contenedor incluye `artifacts/mlp_final.pt` y usa dos procesos. Este comando publica el
+  puerto en la dirección local del equipo. Al cambiar `PORT`, se debe ajustar también el puerto
+  interno en `-p`. Para usar otro checkpoint, montar el archivo en el contenedor y apuntar
+  `MODEL_PATH` a la ruta de montaje.
 
 - **Instrucciones de configuración:**
-  1. Para usar la API solo en el mismo equipo no hace falta configurar nada.
+  1. Para una demostración local sirven los valores predeterminados. El archivo `.env.example` documenta las variables. El lanzador lee el entorno del proceso. En PowerShell, asignar los valores con `$env:` en la terminal donde se inicia la API.
   2. Para exigir autenticación, definir la clave antes de arrancar:
      ```powershell
      $env:API_KEY = "una-clave-larga-y-aleatoria"
@@ -251,15 +254,18 @@ flowchart LR
      datos ni credenciales, porque el checkpoint está versionado en el repositorio y la API
      no consulta el dataset. Para una verificación manual rápida sigue disponible
      `python scripts/deployment/smoke_test.py`, que comprueba que `/health` responde y que `/predict` da el mismo valor que `predict_mlp`. También verifica que una hora en UTC se convierte a la de Nueva York, que la zona 264 se rechaza y que la API key se exige cuando está definida.
-  2. **Reentrenamiento:** cuando haya datos nuevos, se agregan con DVC y se ejecutan en orden `scripts/preprocessing/main.py`, `scripts/training/main.py` y `scripts/evaluation/main.py`. Si el nuevo modelo mejora el RMSE, se registra con `scripts/deployment/register_model.py`, que crea una nueva versión en el Model Registry, y se reinicia la API. El valor de `model_version` en `/health` cambia con cada checkpoint nuevo.
-  3. **Reversión:** cada versión registrada en MLflow conserva su checkpoint. Para volver a una versión anterior, se descarga su artefacto (`mlflow artifacts download`) y se apunta `MODEL_PATH` a ese archivo, o se recupera `artifacts/mlp_final.pt` con DVC o Git.
-  4. **Monitoreo:** el charter reserva los meses de abril a junio de 2024 para medir el *drift*. El seguimiento previsto compara el RMSE y el porcentaje de viajes con error de hasta 5 minutos de cada mes contra los de marzo (7,55 min y 79,0 %), además de la proporción de zonas no vistas. Ese análisis forma parte de la evaluación y la interpretación de resultados de la entrega final.
-  5. **Dependencias:** las versiones probadas están en la tabla de requisitos técnicos. Al actualizar torch, se debe volver a ejecutar la prueba de humo, porque el checkpoint guarda el `state_dict` de PyTorch.
+  2. **Reentrenamiento.** La implementación actual filtra enero a junio de 2024 y entrena la versión final con enero y febrero. Para incorporar otro periodo, actualizar la lectura de archivos, el filtro de fechas y la partición temporal en `preprocessing/cleaning.py`, `preprocessing/features.py` y `training/protocol.py` dentro de `src/nombre_paquete/`. Si se cubren varios años, separar por año y mes. Versionar los datos, conservar el checkpoint anterior y ejecutar preprocesamiento, entrenamiento y evaluación en un entorno independiente. Comparar ambos modelos con el mismo periodo posterior reservado. Si se aprueba el cambio, registrar el candidato, actualizar el archivo que usa `MODEL_PATH`, reiniciar la API y comprobar la versión y una predicción conocida.
+  3. **Reversión.** Recuperar el checkpoint anterior desde Git o el artefacto registrado en MLflow, configurar `MODEL_PATH`, reiniciar el servicio y comprobar el identificador de versión en `/health`. Registrar otra versión en MLflow por sí solo no cambia el archivo que usa la API.
+  4. **Monitoreo.** El seguimiento previsto para abril a junio de 2024 compara mensualmente el RMSE, el porcentaje de viajes con error de hasta cinco minutos y la proporción de zonas no vistas. La referencia de marzo es 7,55 minutos de RMSE y 79,0 % dentro del margen. La medición de latencia evalúa el servicio y se informa por separado.
+  5. **Dependencias.** Después de cambiar las bibliotecas, ejecutar la prueba de humo y la suite de la API.
+  6. **Rendimiento.** Ejecutar `python scripts/deployment/benchmark.py --quick` para validar el circuito o
+     `python scripts/deployment/benchmark.py` para regenerar el informe, la figura y el CSV.
+     El script crea sus propios procesos temporales en la interfaz local y los cierra al terminar.
+     Conviene realizar la medición con el equipo libre de otras cargas intensivas.
 
 ## Evidencias de ejecución
 
-Capturas tomadas sobre el despliegue en funcionamiento. Los archivos viven en
-`docs/deployment/figures/`.
+Las capturas documentan el despliegue local. La versión 1 de `nyc-green-taxi-duration-mlp` figura en MLflow con estado `READY`. La API carga el archivo `artifacts/mlp_final.pt` directamente y expone su identificador `a4d0badf2f9d`. El viaje de prueba de la zona 74 a la 75, con salida el 15 de marzo de 2024 a las 08:30, obtuvo una estimación de 9,38 minutos y una llegada a las 08:39:22, hora de Nueva York. Las imágenes se guardan en `docs/deployment/figures/`.
 
 | Evidencia | Archivo |
 |---|---|
@@ -267,6 +273,8 @@ Capturas tomadas sobre el despliegue en funcionamiento. Los archivos viven en
 | Respuesta de `GET /health` | `figures/02_health.png` |
 | Salida de `pytest` y de la prueba de humo | `figures/03_pruebas.png` |
 | Modelo registrado en el Model Registry de MLflow | `figures/04_mlflow_registry.png` |
+| Respuesta HTTP 200 de `POST /predict` | `figures/05_prediction.png` |
+| Comparación de rendimiento | [Informe completo](rendimiento.md) |
 
 ![Documentación interactiva en /docs](figures/01_swagger.png)
 
@@ -275,3 +283,7 @@ Capturas tomadas sobre el despliegue en funcionamiento. Los archivos viven en
 ![Salida de las pruebas](figures/03_pruebas.png)
 
 ![Modelo registrado en MLflow](figures/04_mlflow_registry.png)
+
+![Predicción de 9,38 minutos para el trayecto de la zona 74 a la 75](figures/05_prediction.png)
+
+![Rendimiento de la API con uno y dos procesos](figures/06_rendimiento.png)
