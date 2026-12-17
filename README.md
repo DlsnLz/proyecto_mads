@@ -56,6 +56,15 @@ python scripts/preprocessing/main.py      # limpieza y variables derivadas
 python scripts/eda/main.py                # figuras del análisis exploratorio
 python scripts/training/main.py           # entrena la línea base y el MLP
 python scripts/evaluation/main.py         # métricas sobre marzo
+python scripts/evaluation/drift.py        # monitoreo de desempeño y drift, abril a junio
+python scripts/evaluation/log_experiments.py  # registra validación, evaluación y monitoreo en MLflow
+python scripts/deployment/register_model.py   # registra el MLP final en el Model Registry
+```
+
+Para revisar los experimentos en la interfaz de MLflow:
+
+```powershell
+mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
 ## API de predicción

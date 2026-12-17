@@ -1,0 +1,121 @@
+{
+  "referencia": "enero y febrero de 2024",
+  "viajes_referencia": 102178,
+  "umbral_alerta_rmse_pct": 10.0,
+  "meses": [
+    {
+      "mes": 3,
+      "nombre_mes": "marzo",
+      "viajes": 53362,
+      "duracion_media_min": 14.19424809165074,
+      "rmse_lineal": 8.950021269879835,
+      "rmse_mlp": 7.548979738725072,
+      "mae_lineal": 5.086976192775116,
+      "mae_mlp": 3.897850383240239,
+      "pct_5min_lineal": 67.31194482965405,
+      "pct_5min_mlp": 79.00191147258349,
+      "reduccion_rmse_pct": 15.654058117937563,
+      "zonas_no_vistas": 1,
+      "psi_PULocationID": 0.015909116646544347,
+      "psi_DOLocationID": 0.01307976548256882,
+      "psi_pickup_hour": 0.004116322860827955,
+      "psi_pickup_dayofweek": 0.020899042701373424,
+      "psi_duration_min": 0.0005954026930081366,
+      "cambio_rmse_mlp_vs_marzo_pct": 0.0,
+      "alerta_reentrenamiento": false
+    },
+    {
+      "mes": 4,
+      "nombre_mes": "abril",
+      "viajes": 52156,
+      "duracion_media_min": 14.274255119257612,
+      "rmse_lineal": 8.641105764179557,
+      "rmse_mlp": 7.301798099357025,
+      "mae_lineal": 5.050776132531204,
+      "mae_mlp": 3.9000314950095785,
+      "pct_5min_lineal": 67.11787713781732,
+      "pct_5min_mlp": 78.75603957358693,
+      "reduccion_rmse_pct": 15.499262494557541,
+      "zonas_no_vistas": 6,
+      "psi_PULocationID": 0.040224933356230654,
+      "psi_DOLocationID": 0.021454621074777715,
+      "psi_pickup_hour": 0.003980902094657138,
+      "psi_pickup_dayofweek": 0.014722846583658172,
+      "psi_duration_min": 0.0017923598904735457,
+      "cambio_rmse_mlp_vs_marzo_pct": -3.274371476983108,
+      "alerta_reentrenamiento": false
+    },
+    {
+      "mes": 5,
+      "nombre_mes": "mayo",
+      "viajes": 56616,
+      "duracion_media_min": 15.286408141397013,
+      "rmse_lineal": 9.575669688104663,
+      "rmse_mlp": 8.095282771855357,
+      "mae_lineal": 5.56676589017266,
+      "mae_mlp": 4.356677594297622,
+      "pct_5min_lineal": 64.84386039282182,
+      "pct_5min_mlp": 75.31439875653525,
+      "reduccion_rmse_pct": 15.459878676562013,
+      "zonas_no_vistas": 10,
+      "psi_PULocationID": 0.07410203832281294,
+      "psi_DOLocationID": 0.03050991343816965,
+      "psi_pickup_hour": 0.008290426532694857,
+      "psi_pickup_dayofweek": 0.010604675391085483,
+      "psi_duration_min": 0.018392669316498675,
+      "cambio_rmse_mlp_vs_marzo_pct": 7.236779697895293,
+      "alerta_reentrenamiento": false
+    },
+    {
+      "mes": 6,
+      "nombre_mes": "junio",
+      "viajes": 50816,
+      "duracion_media_min": 14.993115357367756,
+      "rmse_lineal": 9.319461687536,
+      "rmse_mlp": 7.897519436404576,
+      "mae_lineal": 5.462078704628917,
+      "mae_mlp": 4.256552338487555,
+      "pct_5min_lineal": 65.05037783375315,
+      "pct_5min_mlp": 76.15514798488665,
+      "reduccion_rmse_pct": 15.25777237791698,
+      "zonas_no_vistas": 8,
+      "psi_PULocationID": 0.09506962925071413,
+      "psi_DOLocationID": 0.035138183992835546,
+      "psi_pickup_hour": 0.011668258609663498,
+      "psi_pickup_dayofweek": 0.033869139973740005,
+      "psi_duration_min": 0.012412875154074526,
+      "cambio_rmse_mlp_vs_marzo_pct": 4.617043756145623,
+      "alerta_reentrenamiento": false
+    }
+  ],
+  "nivel_psi": {
+    "marzo": {
+      "psi_PULocationID": "estable",
+      "psi_DOLocationID": "estable",
+      "psi_pickup_hour": "estable",
+      "psi_pickup_dayofweek": "estable",
+      "psi_duration_min": "estable"
+    },
+    "abril": {
+      "psi_PULocationID": "estable",
+      "psi_DOLocationID": "estable",
+      "psi_pickup_hour": "estable",
+      "psi_pickup_dayofweek": "estable",
+      "psi_duration_min": "estable"
+    },
+    "mayo": {
+      "psi_PULocationID": "estable",
+      "psi_DOLocationID": "estable",
+      "psi_pickup_hour": "estable",
+      "psi_pickup_dayofweek": "estable",
+      "psi_duration_min": "estable"
+    },
+    "junio": {
+      "psi_PULocationID": "estable",
+      "psi_DOLocationID": "estable",
+      "psi_pickup_hour": "estable",
+      "psi_pickup_dayofweek": "estable",
+      "psi_duration_min": "estable"
+    }
+  }
+}

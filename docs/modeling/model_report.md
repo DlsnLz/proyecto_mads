@@ -103,6 +103,35 @@ Las cinco rutas con mayor RMSE del MLP tienen entre 30 y 107 viajes. La de mayor
 - **Rutas:** el MLP mejora en la gran mayoría de las rutas frecuentes. En las 52 rutas con al menos 200 viajes, la regresión lineal gana en 3. Con este número de rutas no se hizo una prueba estadística de diferencias.
 - **Zonas no vistas:** solo 1 de los 106.724 registros de zona (origen y destino) de marzo tiene una zona que no aparece en enero y febrero. Su efecto sobre el resultado es mínimo.
 
+## Monitoreo de abril a junio de 2024
+
+El acta reserva abril, mayo y junio para el seguimiento de *drift*. Se aplicaron los modelos finales, sin reentrenar, a cada mes. La referencia para el *drift* de datos es enero y febrero, los meses con que se entrenaron.
+
+Para cada variable se calculó el índice de estabilidad poblacional (PSI). Por convención, un PSI menor que 0,10 indica una distribución estable, entre 0,10 y 0,25 un cambio moderado, y mayor que 0,25 un cambio alto. La duración se agrupó en los deciles de enero y febrero. Como regla de alerta se fijó reentrenar si el RMSE del MLP sube más de 10 % frente a marzo.
+
+| Mes | Viajes | Duración media (min) | RMSE lineal | RMSE MLP | Reducción del RMSE | Cambio del RMSE MLP vs. marzo | Viajes ≤ 5 min (MLP) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Marzo | 53.362 | 14,19 | 8,950 | 7,549 | 15,7 % | — | 79,00 % |
+| Abril | 52.156 | 14,27 | 8,641 | 7,302 | 15,5 % | −3,3 % | 78,76 % |
+| Mayo | 56.616 | 15,29 | 9,576 | 8,095 | 15,5 % | +7,2 % | 75,31 % |
+| Junio | 50.816 | 14,99 | 9,319 | 7,898 | 15,3 % | +4,6 % | 76,16 % |
+
+| Mes | PSI origen | PSI destino | PSI hora | PSI día | PSI duración |
+|---|---:|---:|---:|---:|---:|
+| Marzo | 0,016 | 0,013 | 0,004 | 0,021 | 0,001 |
+| Abril | 0,040 | 0,022 | 0,004 | 0,015 | 0,002 |
+| Mayo | 0,074 | 0,031 | 0,008 | 0,011 | 0,018 |
+| Junio | 0,095 | 0,035 | 0,012 | 0,034 | 0,012 |
+
+![Monitoreo de marzo a junio](figures/01_drift_monitoring.png)
+
+- **Desempeño:** ningún mes supera la alerta de 10 %. El mayor aumento del RMSE del MLP es de 7,2 % en mayo, el mes con la duración media más alta (15,29 minutos frente a 13,90 de enero y febrero). Ambos modelos empeoran en los mismos meses, así que el aumento se explica por viajes más largos y no por una falla propia del MLP.
+- **Ventaja sobre la línea base:** la reducción del RMSE se mantiene entre 15,3 % y 15,7 % en los cuatro meses.
+- **Drift de datos:** todos los PSI quedan por debajo de 0,10. La zona de origen crece de forma continua (0,016 en marzo a 0,095 en junio) y en junio queda cerca del umbral de cambio moderado. Es la variable que conviene vigilar.
+- **Zonas no vistas:** entre 6 y 10 registros de zona por mes no aparecen en enero y febrero. El MLP les asigna el vector reservado para zonas desconocidas.
+
+Código: `scripts/evaluation/drift.py` y `src/nombre_paquete/evaluation/drift.py`. Resultados en `docs/modeling/metrics/drift_metrics.json` y `drift_monthly.csv`.
+
 ## Conclusiones y Recomendaciones
 
 ### Puntos fuertes
@@ -118,7 +147,7 @@ Las cinco rutas con mayor RMSE del MLP tienen entre 30 y 107 viajes. La de mayor
 - **Rutas con pocos viajes:** el error es alto y poco confiable en rutas con pocos viajes y en trayectos largos.
 - **Destino supuesto:** la zona de destino se toma de la zona donde terminó el viaje. En un uso real, el destino lo indica el pasajero y puede diferir.
 - **Variables no usadas:** `passenger_count` y `VendorID` tienen poca información mutua con la duración y no se incluyeron.
-- **Periodo de datos:** el modelo se evaluó con datos de enero a marzo de 2024. No se sabe si el comportamiento se mantiene en otros meses o en otras condiciones de tránsito.
+- **Periodo de datos:** el modelo se evaluó con marzo de 2024 y se monitoreó de abril a junio. No se sabe si el comportamiento se mantiene en la segunda mitad del año o en otras condiciones de tránsito.
 
 ### Escenarios de aplicación
 
@@ -131,7 +160,7 @@ No se recomienda usarlo para tarifas ni para asignar conductores, porque esos us
 
 1. Entrenar con más épocas y parada temprana, y revisar si la mejora continúa.
 2. Repetir el entrenamiento con varias semillas y reportar media y desviación estándar.
-3. Monitorear el RMSE con datos de abril a junio de 2024, que el acta reserva para el seguimiento de drift.
+3. Mantener el monitoreo mensual con `scripts/evaluation/drift.py` y reentrenar si el RMSE del MLP sube más de 10 % frente a marzo o si el PSI de alguna zona supera 0,10.
 
 ## Referencias
 
