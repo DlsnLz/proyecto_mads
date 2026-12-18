@@ -51,7 +51,7 @@ Regresión lineal con codificación *one-hot* de las mismas cuatro variables. Se
 ### Técnicas de extracción y selección de características
 
 - **Selección por información mutua:** se calculó sobre enero para justificar las variables. `DOLocationID`, `PULocationID` y `pickup_hour` tienen la mayor información mutua con la duración.
-- **Embeddings:** representación aprendida de cada zona, que reemplaza la codificación *one-hot* de 265 columnas.
+- **Embeddings:** se utiliza una tabla de representaciones vectoriales aprendidas, compartida entre las zonas de origen y destino. Cada zona se representa mediante un vector denso de 16 dimensiones. La concatenación de ambos vectores genera 32 características espaciales que, junto con las cuatro características temporales obtenidas mediante codificación cíclica, conforman las 36 entradas de la primera capa oculta del MLP. Esta representación permite reducir la dimensionalidad respecto a la codificación *one-hot* y aprender relaciones entre zonas durante el entrenamiento.
 - **Codificación cíclica:** la hora y el día de la semana se representan con seno y coseno, para que las horas 23 y 0 queden cerca.
 
 Código: `src/nombre_paquete/preprocessing/features.py` y `src/nombre_paquete/models/mlp.py`.
