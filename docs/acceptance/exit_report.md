@@ -79,7 +79,7 @@ Para el pasajero, el MLP acierta con un margen de cinco minutos en cerca de 4 de
 
 ### Modelamiento
 
-- Los *embeddings* compartidos para origen y destino reemplazan 265 columnas *one-hot* por 16 dimensiones y capturan interacciones entre zonas que la regresión lineal no modela.
+- La regresión lineal final utiliza 468 características mediante codificación *one-hot*. Por su parte, el MLP utiliza una tabla de *embeddings* compartida que representa cada zona de origen y destino mediante un vector de 16 dimensiones. Al concatenar ambos vectores con las cuatro características temporales de codificación cíclica, se obtienen 36 entradas para la primera capa oculta. Esta arquitectura permite aprender relaciones no lineales entre las zonas y las características temporales.
 - El RMSE de validación seguía bajando en la época 30, el máximo probado. No se exploraron más épocas ni parada temprana.
 - Se entrenó con una sola semilla. No se midió la variación entre entrenamientos, así que las diferencias entre configuraciones cercanas (7,347 frente a 7,407) pueden no ser estables.
 
