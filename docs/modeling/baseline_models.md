@@ -17,16 +17,19 @@ Protocolo temporal:
 
 ## Variables de entrada
 
-Se usan cuatro variables disponibles al momento de abordar el taxi:
 
 | Variable | Tipo | Tratamiento en la regresión lineal | Tratamiento en el MLP |
 |---|---|---|---|
-| `PULocationID` | Zona TLC de origen | *One-hot* (265 columnas posibles) | *Embedding* aprendido |
-| `DOLocationID` | Zona TLC de destino | *One-hot* | *Embedding* aprendido (misma tabla que el origen) |
+| `PULocationID` | Zona TLC de origen | *One-hot* según las categorías observadas en entrenamiento | *Embedding* aprendido |
+| `DOLocationID` | Zona TLC de destino | *One-hot* según las categorías observadas en entrenamiento | *Embedding* aprendido (tabla compartida con el origen) |
 | `pickup_hour` | Hora de inicio (0 a 23) | *One-hot* (24 columnas) | Seno y coseno del periodo de 24 horas |
 | `pickup_dayofweek` | Día de la semana (0 a 6) | *One-hot* (7 columnas) | Seno y coseno del periodo de 7 días |
 
-Las zonas que no aparecen en enero y febrero se codifican como vector de ceros (regresión lineal) o con el índice reservado 0 (MLP).
+En el modelo final, entrenado con los datos de enero y febrero de 2024, la codificación *one-hot* genera 468 características, distribuidas en 192 categorías de origen, 245 categorías de destino, 24 categorías horarias y 7 categorías correspondientes a los días de la semana.
+
+El MLP seleccionado utiliza *embeddings* de 16 dimensiones para cada zona y cuatro características temporales obtenidas mediante codificación cíclica, para un total de 36 entradas a la primera capa oculta.
+
+Las zonas no observadas durante el entrenamiento se codifican como un vector de ceros en la regresión lineal o mediante el índice reservado 0 en el MLP.
 
 ### Selección de características
 
